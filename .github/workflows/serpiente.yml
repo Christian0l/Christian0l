@@ -1,0 +1,40 @@
+# Dibuja la serpiente que recorre tus contribuciones y la guarda en la rama "output".
+name: Serpiente de contribuciones
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: serpiente
+  cancel-in-progress: true
+
+jobs:
+  dibujar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+
+      - uses: Platane/snk/svg-only@d8f6715049803e982ee5ff501b6b9b7d5deeb09b # v3.5.0
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            dist/serpiente-clara.svg?color_snake=#c41f39
+            dist/serpiente-oscura.svg?palette=github-dark&color_snake=#ff7d8d
+
+      - name: Publicar en la rama output
+        run: |
+          cd dist
+          git init -q -b output
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add serpiente-clara.svg serpiente-oscura.svg
+          git commit -q -m "Actualiza la serpiente"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" output
